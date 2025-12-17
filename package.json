@@ -1,0 +1,39 @@
+{
+  "name": "code-hotspots",
+  "version": "1.0.0",
+  "description": "Identify refactoring priorities by combining git churn with code complexity to visualize hotspots",
+  "type": "module",
+  "main": "src/index.js",
+  "bin": {
+    "code-hotspots": "./src/index.js"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test"
+  },
+  "keywords": [
+    "code-quality",
+    "complexity",
+    "git",
+    "churn",
+    "hotspots",
+    "refactoring",
+    "analysis",
+    "cli"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "chalk": "^5.3.0",
+    "cli-table3": "^0.6.3",
+    "commander": "^12.0.0",
+    "escomplex": "^1.3.0",
+    "glob": "^10.3.0",
+    "ignore": "^5.3.0",
+    "simple-git": "^3.22.0",
+    "sloc": "^0.3.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
