@@ -40,6 +40,9 @@ code-hotspots --format html --output hotspots.html
 # Export as JSON for CI integration
 code-hotspots --format json --output analysis.json
 
+# Generate LLM prompt for refactoring planning
+code-hotspots --format agent --output refactor-prompt.md
+
 # Analyze last 6 months instead of default 12
 code-hotspots --since 6.month
 
@@ -58,7 +61,7 @@ code-hotspots --top 20
 | `--include` | `**/*` | Glob patterns to include |
 | `--exclude` | `[]` | Glob patterns to exclude |
 | `-o, --output` | `stdout` | Output file path |
-| `-f, --format` | `console` | Output format: console, html, json |
+| `-f, --format` | `console` | Output format: console, html, json, agent |
 | `--top` | `50` | Limit to top N files by hotspot score |
 | `--no-gitignore` | `false` | Disable .gitignore parsing |
 
@@ -85,6 +88,30 @@ Interactive scatter plot with:
 ### JSON
 
 Machine-readable format for CI integration and custom tooling.
+
+### Agent (LLM Refactoring Prompt)
+
+Generates a structured markdown document designed to be used as a prompt for AI coding assistants (Claude, GPT, etc.) to create refactoring plans.
+
+```bash
+# Output to file for use with an LLM
+code-hotspots --format agent --output refactor-plan.md
+
+# Or pipe directly to clipboard (macOS)
+code-hotspots --format agent | pbcopy
+```
+
+The generated prompt includes:
+- Context explaining the hotspot methodology
+- Repository metadata and analysis period
+- Ranked list of priority hotspots with metrics (churn, complexity, LOC, score)
+- Specific refactoring instructions for the LLM
+- Expected output format for the refactoring plan
+
+This is useful for:
+- **Planning sessions**: Feed to Claude Code or Cursor in plan mode to get an architectural refactoring strategy
+- **Code reviews**: Get AI-assisted analysis of your most problematic files
+- **Technical debt sprints**: Generate actionable refactoring tasks from data
 
 ## How It Works
 

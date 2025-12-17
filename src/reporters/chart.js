@@ -12,7 +12,7 @@ function generateChartHTML(reportData) {
   // Use all files for chart visualization, fall back to files if allFiles not provided
   const chartFiles = allFiles || files;
 
-  // Prepare data for Chart.js
+  // Prepare data for Plotly
   const chartData = chartFiles.map(file => ({
     x: file.normalizedChurn,
     y: file.normalizedComplexity,
@@ -31,9 +31,35 @@ function generateChartHTML(reportData) {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Code Hotspots Analysis</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/plotly.js@2.35.3/dist/plotly.min.js"></script>
   <style>
+    :root {
+      /* Light mode (Solarized Light inspired) - default */
+      --bg-primary: #fdf6e3;
+      --bg-secondary: #eee8d5;
+      --bg-tertiary: #e0dac7;
+      --text-primary: #657b83;
+      --text-secondary: #93a1a1;
+      --text-emphasis: #073642;
+      --border-color: #d0c9b8;
+      --accent-color: #268bd2;
+      --grid-color: #d0c9b8;
+      --shadow-color: rgba(0, 0, 0, 0.1);
+    }
+
+    [data-theme="dark"] {
+      --bg-primary: #0f172a;
+      --bg-secondary: #1e293b;
+      --bg-tertiary: #334155;
+      --text-primary: #e2e8f0;
+      --text-secondary: #94a3b8;
+      --text-emphasis: #f8fafc;
+      --border-color: #334155;
+      --accent-color: #3b82f6;
+      --grid-color: #334155;
+      --shadow-color: rgba(0, 0, 0, 0.3);
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
@@ -42,8 +68,8 @@ function generateChartHTML(reportData) {
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-      background: #0f172a;
-      color: #e2e8f0;
+      background: var(--bg-primary);
+      color: var(--text-primary);
       min-height: 100vh;
       padding: 20px;
     }
@@ -54,18 +80,43 @@ function generateChartHTML(reportData) {
     }
 
     header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
       margin-bottom: 24px;
+    }
+
+    .header-content {
+      flex: 1;
     }
 
     h1 {
       font-size: 24px;
       font-weight: 600;
       margin-bottom: 8px;
+      color: var(--text-emphasis);
     }
 
     .metadata {
       font-size: 14px;
-      color: #94a3b8;
+      color: var(--text-secondary);
+    }
+
+    .theme-toggle {
+      padding: 8px 16px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      color: var(--text-primary);
+      cursor: pointer;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .theme-toggle:hover {
+      background: var(--bg-tertiary);
     }
 
     .controls {
@@ -84,16 +135,16 @@ function generateChartHTML(reportData) {
     .search-box input {
       width: 100%;
       padding: 10px 14px;
-      border: 1px solid #334155;
+      border: 1px solid var(--border-color);
       border-radius: 8px;
-      background: #1e293b;
-      color: #e2e8f0;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
       font-size: 14px;
     }
 
     .search-box input:focus {
       outline: none;
-      border-color: #3b82f6;
+      border-color: var(--accent-color);
     }
 
     .stats {
@@ -104,25 +155,25 @@ function generateChartHTML(reportData) {
 
     .stat {
       padding: 8px 16px;
-      background: #1e293b;
+      background: var(--bg-secondary);
       border-radius: 8px;
     }
 
     .stat-value {
       font-weight: 600;
-      color: #f8fafc;
+      color: var(--text-emphasis);
     }
 
     .chart-container {
       position: relative;
-      background: #1e293b;
+      background: var(--bg-secondary);
       border-radius: 12px;
       padding: 20px;
       margin-bottom: 24px;
     }
 
-    .chart-wrapper {
-      position: relative;
+    #chart {
+      width: 100%;
       height: 500px;
     }
 
@@ -148,15 +199,16 @@ function generateChartHTML(reportData) {
     }
 
     .files-table {
-      background: #1e293b;
+      background: var(--bg-secondary);
       border-radius: 12px;
       overflow: hidden;
     }
 
     .table-header {
       padding: 16px 20px;
-      border-bottom: 1px solid #334155;
+      border-bottom: 1px solid var(--border-color);
       font-weight: 600;
+      color: var(--text-emphasis);
     }
 
     table {
@@ -167,14 +219,14 @@ function generateChartHTML(reportData) {
     th, td {
       padding: 12px 20px;
       text-align: left;
-      border-bottom: 1px solid #334155;
+      border-bottom: 1px solid var(--border-color);
     }
 
     th {
-      background: #0f172a;
+      background: var(--bg-primary);
       font-weight: 500;
       font-size: 13px;
-      color: #94a3b8;
+      color: var(--text-secondary);
       text-transform: uppercase;
       letter-spacing: 0.5px;
     }
@@ -184,7 +236,7 @@ function generateChartHTML(reportData) {
     }
 
     tr:hover {
-      background: #334155;
+      background: var(--bg-tertiary);
     }
 
     .file-path {
@@ -194,7 +246,7 @@ function generateChartHTML(reportData) {
     }
 
     .file-path:hover {
-      color: #3b82f6;
+      color: var(--accent-color);
     }
 
     .quadrant-badge {
@@ -205,65 +257,19 @@ function generateChartHTML(reportData) {
       font-weight: 500;
     }
 
-    .hotspot-score {
-      font-weight: 600;
-    }
-
-    .score-high {
-      color: #ef4444;
-    }
-
-    .score-medium {
-      color: #f97316;
-    }
-
-    .score-low {
-      color: #22c55e;
-    }
-
-    .tooltip {
-      position: fixed;
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 12px;
-      font-size: 13px;
-      pointer-events: none;
-      z-index: 1000;
-      max-width: 400px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
-      display: none;
-    }
-
-    .tooltip-title {
-      font-weight: 600;
-      margin-bottom: 8px;
-      word-break: break-all;
-    }
-
-    .tooltip-row {
-      display: flex;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 4px;
-    }
-
-    .tooltip-label {
-      color: #94a3b8;
-    }
-
     .copied-toast {
       position: fixed;
       bottom: 20px;
       left: 50%;
       transform: translateX(-50%);
-      background: #22c55e;
+      background: #859900;
       color: #fff;
       padding: 10px 20px;
       border-radius: 8px;
       font-size: 14px;
       opacity: 0;
       transition: opacity 0.3s;
+      z-index: 1000;
     }
 
     .copied-toast.show {
@@ -272,28 +278,41 @@ function generateChartHTML(reportData) {
 
     .reset-zoom {
       padding: 8px 16px;
-      background: #334155;
+      background: var(--bg-tertiary);
       border: none;
       border-radius: 8px;
-      color: #e2e8f0;
+      color: var(--text-primary);
       cursor: pointer;
       font-size: 13px;
     }
 
     .reset-zoom:hover {
-      background: #475569;
+      background: var(--border-color);
+    }
+
+    .chart-hint {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 8px;
+      text-align: center;
     }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>Code Hotspots Analysis</h1>
-      <div class="metadata">
-        <span>Repository: ${escapeHtml(metadata.repository)}</span> |
-        <span>Time range: ${escapeHtml(metadata.timeRange)}</span> |
-        <span>Analyzed: ${new Date(metadata.analyzedAt).toLocaleString()}</span>
+      <div class="header-content">
+        <h1>Code Hotspots Analysis</h1>
+        <div class="metadata">
+          <span>Repository: ${escapeHtml(metadata.repository)}</span> |
+          <span>Time range: ${escapeHtml(metadata.timeRange)}</span> |
+          <span>Analyzed: ${new Date(metadata.analyzedAt).toLocaleString()}</span>
+        </div>
       </div>
+      <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light mode">
+        <span id="theme-icon">&#9790;</span>
+        <span id="theme-label">Dark</span>
+      </button>
     </header>
 
     <div class="controls">
@@ -314,9 +333,8 @@ function generateChartHTML(reportData) {
     </div>
 
     <div class="chart-container">
-      <div class="chart-wrapper">
-        <canvas id="chart"></canvas>
-      </div>
+      <div id="chart"></div>
+      <div class="chart-hint">Scroll to zoom | Drag to pan | Double-click to reset | Click point to copy path</div>
       <div class="legend">
         ${Object.values(QUADRANTS).map(q => `
           <div class="legend-item">
@@ -360,181 +378,153 @@ function generateChartHTML(reportData) {
     </div>
   </div>
 
-  <div class="tooltip" id="tooltip"></div>
   <div class="copied-toast" id="copied-toast">Path copied to clipboard!</div>
 
   <script>
     const chartData = ${JSON.stringify(chartData)};
     const thresholds = ${JSON.stringify(thresholds)};
+    const churnMedian = thresholds.churnMedian || 0.5;
+    const complexityMedian = thresholds.complexityMedian || 0.5;
 
-    // Group data by quadrant for different colors
-    const datasets = [];
+    // Group data by quadrant
     const quadrantGroups = {};
-
     chartData.forEach(point => {
       const key = point.quadrant;
       if (!quadrantGroups[key]) {
-        quadrantGroups[key] = {
-          data: [],
-          color: point.color,
-        };
+        quadrantGroups[key] = { x: [], y: [], text: [], customdata: [], color: point.color };
       }
-      quadrantGroups[key].data.push(point);
+      quadrantGroups[key].x.push(point.x);
+      quadrantGroups[key].y.push(point.y);
+      quadrantGroups[key].text.push(point.path);
+      quadrantGroups[key].customdata.push(point);
     });
 
-    Object.entries(quadrantGroups).forEach(([name, group]) => {
-      datasets.push({
-        label: name,
-        data: group.data.map(p => ({ x: p.x, y: p.y, meta: p })),
-        backgroundColor: group.color + 'cc',
-        borderColor: group.color,
-        borderWidth: 1,
-        pointRadius: 6,
-        pointHoverRadius: 10,
-      });
-    });
-
-    const ctx = document.getElementById('chart').getContext('2d');
-    const chart = new Chart(ctx, {
+    // Create traces for each quadrant
+    const traces = Object.entries(quadrantGroups).map(([name, group]) => ({
+      x: group.x,
+      y: group.y,
+      text: group.text,
+      customdata: group.customdata,
       type: 'scatter',
-      data: { datasets },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          x: {
-            title: {
-              display: true,
-              text: 'Churn (Change Frequency)',
-              color: '#94a3b8',
-            },
-            min: 0,
-            max: 1,
-            grid: {
-              color: '#334155',
-            },
-            ticks: {
-              color: '#94a3b8',
-            },
-          },
-          y: {
-            title: {
-              display: true,
-              text: 'Complexity',
-              color: '#94a3b8',
-            },
-            min: 0,
-            max: 1,
-            grid: {
-              color: '#334155',
-            },
-            ticks: {
-              color: '#94a3b8',
-            },
-          },
-        },
-        plugins: {
-          legend: {
-            display: false,
-          },
-          tooltip: {
-            enabled: false,
-            external: function(context) {
-              const tooltip = document.getElementById('tooltip');
-              if (context.tooltip.opacity === 0) {
-                tooltip.style.display = 'none';
-                return;
-              }
-
-              const dataPoint = context.tooltip.dataPoints[0];
-              const meta = dataPoint.raw.meta;
-
-              tooltip.innerHTML = \`
-                <div class="tooltip-title">\${meta.path}</div>
-                <div class="tooltip-row"><span class="tooltip-label">Changes:</span> <span>\${meta.churn}</span></div>
-                <div class="tooltip-row"><span class="tooltip-label">Complexity:</span> <span>\${meta.complexity.toFixed(2)}</span></div>
-                <div class="tooltip-row"><span class="tooltip-label">LOC:</span> <span>\${meta.loc}</span></div>
-                <div class="tooltip-row"><span class="tooltip-label">Hotspot Score:</span> <span>\${meta.hotspotScore.toFixed(2)}</span></div>
-                <div class="tooltip-row"><span class="tooltip-label">Quadrant:</span> <span>\${meta.quadrant}</span></div>
-              \`;
-
-              tooltip.style.display = 'block';
-              tooltip.style.left = context.tooltip.caretX + 10 + 'px';
-              tooltip.style.top = context.tooltip.caretY + 10 + 'px';
-            },
-          },
-          zoom: {
-            pan: {
-              enabled: true,
-              mode: 'xy',
-              modifierKey: 'shift', // Hold Shift + drag to pan
-            },
-            zoom: {
-              wheel: {
-                enabled: true,
-              },
-              pinch: {
-                enabled: true,
-              },
-              mode: 'xy',
-            },
-          },
-        },
-        onClick: function(e, elements) {
-          if (elements.length > 0) {
-            const meta = elements[0].element.$context.raw.meta;
-            copyPath(meta.path);
-          }
-        },
+      mode: 'markers',
+      name: name,
+      marker: {
+        color: group.color,
+        size: 10,
+        opacity: 0.8,
+        line: { color: group.color, width: 1 }
       },
-      plugins: [{
-        id: 'quadrantBackground',
-        beforeDraw: function(chart) {
-          const ctx = chart.ctx;
-          const xAxis = chart.scales.x;
-          const yAxis = chart.scales.y;
+      hovertemplate: '<b>%{text}</b><br>' +
+        'Churn: %{customdata.churn}<br>' +
+        'Complexity: %{customdata.complexity:.2f}<br>' +
+        'LOC: %{customdata.loc}<br>' +
+        'Score: %{customdata.hotspotScore:.2f}<br>' +
+        'Quadrant: %{customdata.quadrant}<extra></extra>'
+    }));
 
-          const midX = xAxis.getPixelForValue(thresholds.churnMedian || 0.5);
-          const midY = yAxis.getPixelForValue(thresholds.complexityMedian || 0.5);
+    function getThemeColors() {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      return {
+        paper: isDark ? '#1e293b' : '#eee8d5',
+        plot: isDark ? '#1e293b' : '#eee8d5',
+        text: isDark ? '#94a3b8' : '#657b83',
+        grid: isDark ? '#334155' : '#d0c9b8',
+        line: isDark ? '#475569' : '#b8b0a0',
+      };
+    }
 
-          // Bottom-left (green)
-          ctx.fillStyle = '#22c55e10';
-          ctx.fillRect(xAxis.left, midY, midX - xAxis.left, yAxis.bottom - midY);
-
-          // Top-left (yellow)
-          ctx.fillStyle = '#eab30810';
-          ctx.fillRect(xAxis.left, yAxis.top, midX - xAxis.left, midY - yAxis.top);
-
-          // Bottom-right (orange)
-          ctx.fillStyle = '#f9731610';
-          ctx.fillRect(midX, midY, xAxis.right - midX, yAxis.bottom - midY);
-
-          // Top-right (red)
-          ctx.fillStyle = '#ef444410';
-          ctx.fillRect(midX, yAxis.top, xAxis.right - midX, midY - yAxis.top);
-
-          // Draw threshold lines
-          ctx.strokeStyle = '#475569';
-          ctx.lineWidth = 1;
-          ctx.setLineDash([5, 5]);
-
-          ctx.beginPath();
-          ctx.moveTo(midX, yAxis.top);
-          ctx.lineTo(midX, yAxis.bottom);
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.moveTo(xAxis.left, midY);
-          ctx.lineTo(xAxis.right, midY);
-          ctx.stroke();
-
-          ctx.setLineDash([]);
+    function getLayout() {
+      const colors = getThemeColors();
+      return {
+        xaxis: {
+          title: 'Churn (Change Frequency)',
+          range: [0, 1],
+          gridcolor: colors.grid,
+          tickcolor: colors.text,
+          tickfont: { color: colors.text },
+          titlefont: { color: colors.text },
+          zeroline: false,
         },
-      }],
+        yaxis: {
+          title: 'Complexity',
+          range: [0, 1],
+          gridcolor: colors.grid,
+          tickcolor: colors.text,
+          tickfont: { color: colors.text },
+          titlefont: { color: colors.text },
+          zeroline: false,
+        },
+        paper_bgcolor: colors.paper,
+        plot_bgcolor: colors.plot,
+        showlegend: false,
+        hovermode: 'closest',
+        dragmode: 'pan',
+        shapes: [
+          // Bottom-left quadrant (green)
+          { type: 'rect', x0: 0, x1: churnMedian, y0: 0, y1: complexityMedian,
+            fillcolor: 'rgba(34, 197, 94, 0.06)', line: { width: 0 }, layer: 'below' },
+          // Top-left quadrant (yellow)
+          { type: 'rect', x0: 0, x1: churnMedian, y0: complexityMedian, y1: 1,
+            fillcolor: 'rgba(234, 179, 8, 0.06)', line: { width: 0 }, layer: 'below' },
+          // Bottom-right quadrant (orange)
+          { type: 'rect', x0: churnMedian, x1: 1, y0: 0, y1: complexityMedian,
+            fillcolor: 'rgba(249, 115, 22, 0.06)', line: { width: 0 }, layer: 'below' },
+          // Top-right quadrant (red)
+          { type: 'rect', x0: churnMedian, x1: 1, y0: complexityMedian, y1: 1,
+            fillcolor: 'rgba(239, 68, 68, 0.06)', line: { width: 0 }, layer: 'below' },
+          // Vertical threshold line
+          { type: 'line', x0: churnMedian, x1: churnMedian, y0: 0, y1: 1,
+            line: { color: colors.line, width: 1, dash: 'dash' } },
+          // Horizontal threshold line
+          { type: 'line', x0: 0, x1: 1, y0: complexityMedian, y1: complexityMedian,
+            line: { color: colors.line, width: 1, dash: 'dash' } },
+        ],
+        margin: { l: 60, r: 30, t: 30, b: 60 },
+      };
+    }
+
+    const config = {
+      scrollZoom: true,
+      displayModeBar: true,
+      modeBarButtonsToRemove: ['select2d', 'lasso2d', 'autoScale2d'],
+      displaylogo: false,
+      responsive: true,
+    };
+
+    // Create the plot
+    Plotly.newPlot('chart', traces, getLayout(), config);
+
+    // Handle click to copy path
+    document.getElementById('chart').on('plotly_click', function(data) {
+      if (data.points.length > 0) {
+        const point = data.points[0];
+        copyPath(point.customdata.path);
+      }
     });
 
     function resetZoom() {
-      chart.resetZoom();
+      Plotly.relayout('chart', {
+        'xaxis.range': [0, 1],
+        'yaxis.range': [0, 1]
+      });
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const currentTheme = html.getAttribute('data-theme');
+
+      if (currentTheme === 'dark') {
+        html.removeAttribute('data-theme');
+        document.getElementById('theme-icon').innerHTML = '&#9790;';
+        document.getElementById('theme-label').textContent = 'Dark';
+      } else {
+        html.setAttribute('data-theme', 'dark');
+        document.getElementById('theme-icon').innerHTML = '&#9788;';
+        document.getElementById('theme-label').textContent = 'Light';
+      }
+
+      // Update chart colors
+      Plotly.relayout('chart', getLayout());
     }
 
     function copyPath(path) {
@@ -546,6 +536,7 @@ function generateChartHTML(reportData) {
     }
 
     // Filter functionality
+    let allTraces = traces;
     document.getElementById('filter').addEventListener('input', function(e) {
       const query = e.target.value.toLowerCase();
       const rows = document.querySelectorAll('#files-tbody tr');
@@ -555,14 +546,24 @@ function generateChartHTML(reportData) {
         row.style.display = path.includes(query) ? '' : 'none';
       });
 
-      // Update chart
-      chart.data.datasets.forEach(dataset => {
-        dataset.data.forEach(point => {
-          const matches = point.meta.path.toLowerCase().includes(query);
-          point.hidden = !matches && query.length > 0;
+      // Update chart - filter points
+      if (query.length === 0) {
+        Plotly.react('chart', allTraces, getLayout(), config);
+      } else {
+        const filteredTraces = allTraces.map(trace => {
+          const indices = trace.text
+            .map((t, i) => t.toLowerCase().includes(query) ? i : -1)
+            .filter(i => i !== -1);
+          return {
+            ...trace,
+            x: indices.map(i => trace.x[i]),
+            y: indices.map(i => trace.y[i]),
+            text: indices.map(i => trace.text[i]),
+            customdata: indices.map(i => trace.customdata[i]),
+          };
         });
-      });
-      chart.update();
+        Plotly.react('chart', filteredTraces, getLayout(), config);
+      }
     });
   </script>
 </body>
@@ -576,10 +577,4 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;');
-}
-
-function getScoreClass(score) {
-  if (score >= 0.7) return 'score-high';
-  if (score >= 0.4) return 'score-medium';
-  return 'score-low';
 }

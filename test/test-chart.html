@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chart Zoom/Pan Test</title>
+  <script src="https://cdn.jsdelivr.net/npm/plotly.js@2.35.3/dist/plotly.min.js"></script>
+  <style>
+    body { font-family: sans-serif; background: #1e293b; color: #e2e8f0; padding: 20px; }
+    .chart-container { width: 800px; height: 500px; background: #0f172a; border-radius: 8px; padding: 20px; }
+    #chart { width: 100%; height: 100%; }
+    #status { margin-top: 20px; padding: 10px; background: #334155; border-radius: 4px; }
+    button { margin: 10px 5px 10px 0; padding: 8px 16px; }
+  </style>
+</head>
+<body>
+  <h1>Chart Zoom/Pan Test (Plotly.js)</h1>
+  <button onclick="resetZoom()">Reset Zoom</button>
+  <div class="chart-container">
+    <div id="chart"></div>
+  </div>
+  <div id="status">
+    <div>Zoom Level: <span id="zoom-level">1.00</span></div>
+    <div>X Range: <span id="x-range">0.00 - 1.00</span></div>
+    <div>Y Range: <span id="y-range">0.00 - 1.00</span></div>
+    <div>Pan Debug: <span id="pan-debug">none</span></div>
+  </div>
+
+  <script>
+    // Sample data points across all quadrants
+    const chartData = [
+      // Bottom-left (low churn, low complexity)
+      { x: 0.1, y: 0.1, label: 'file1.js' },
+      { x: 0.2, y: 0.15, label: 'file2.js' },
+      { x: 0.15, y: 0.2, label: 'file3.js' },
+      // Top-left (low churn, high complexity)
+      { x: 0.1, y: 0.8, label: 'file4.js' },
+      { x: 0.2, y: 0.9, label: 'file5.js' },
+      // Bottom-right (high churn, low complexity)
+      { x: 0.8, y: 0.1, label: 'file6.js' },
+      { x: 0.9, y: 0.2, label: 'file7.js' },
+      // Top-right (high churn, high complexity - hotspots)
+      { x: 0.8, y: 0.8, label: 'file8.js' },
+      { x: 0.9, y: 0.9, label: 'file9.js' },
+      { x: 0.7, y: 0.85, label: 'file10.js' },
+    ];
+
+    const trace = {
+      x: chartData.map(d => d.x),
+      y: chartData.map(d => d.y),
+      text: chartData.map(d => d.label),
+      type: 'scatter',
+      mode: 'markers',
+      marker: {
+        color: '#3b82f6',
+        size: 12,
+        opacity: 0.8,
+      },
+      hovertemplate: '<b>%{text}</b><br>X: %{x}<br>Y: %{y}<extra></extra>'
+    };
+
+    const layout = {
+      xaxis: {
+        title: 'Churn',
+        range: [0, 1],
+        gridcolor: '#334155',
+        tickfont: { color: '#94a3b8' },
+        titlefont: { color: '#94a3b8' },
+      },
+      yaxis: {
+        title: 'Complexity',
+        range: [0, 1],
+        gridcolor: '#334155',
+        tickfont: { color: '#94a3b8' },
+        titlefont: { color: '#94a3b8' },
+      },
+      paper_bgcolor: '#0f172a',
+      plot_bgcolor: '#0f172a',
+      showlegend: false,
+      hovermode: 'closest',
+      dragmode: 'pan',
+      shapes: [
+        // Vertical threshold line at 0.5
+        { type: 'line', x0: 0.5, x1: 0.5, y0: 0, y1: 1,
+          line: { color: '#475569', width: 1, dash: 'dash' } },
+        // Horizontal threshold line at 0.5
+        { type: 'line', x0: 0, x1: 1, y0: 0.5, y1: 0.5,
+          line: { color: '#475569', width: 1, dash: 'dash' } },
+      ],
+      margin: { l: 60, r: 30, t: 30, b: 60 },
+    };
+
+    const config = {
+      scrollZoom: true,
+      displayModeBar: true,
+      modeBarButtonsToRemove: ['select2d', 'lasso2d', 'autoScale2d'],
+      displaylogo: false,
+      responsive: true,
+    };
+
+    // Create the plot
+    Plotly.newPlot('chart', [trace], layout, config);
+
+    // Listen for relayout events (zoom/pan)
+    document.getElementById('chart').on('plotly_relayout', function(eventData) {
+      updateStatus(eventData);
+    });
+
+    function updateStatus(eventData) {
+      const chartDiv = document.getElementById('chart');
+      const xaxis = chartDiv._fullLayout.xaxis;
+      const yaxis = chartDiv._fullLayout.yaxis;
+
+      const xMin = xaxis.range[0];
+      const xMax = xaxis.range[1];
+      const yMin = yaxis.range[0];
+      const yMax = yaxis.range[1];
+
+      const xRange = xMax - xMin;
+      const zoomLevel = (1 / xRange).toFixed(2);
+
+      document.getElementById('zoom-level').textContent = zoomLevel;
+      document.getElementById('x-range').textContent = `${xMin.toFixed(2)} - ${xMax.toFixed(2)}`;
+      document.getElementById('y-range').textContent = `${yMin.toFixed(2)} - ${yMax.toFixed(2)}`;
+
+      if (eventData) {
+        const eventType = Object.keys(eventData).join(', ');
+        document.getElementById('pan-debug').textContent = eventType || 'relayout';
+      }
+    }
+
+    function resetZoom() {
+      Plotly.relayout('chart', {
+        'xaxis.range': [0, 1],
+        'yaxis.range': [0, 1]
+      });
+      document.getElementById('zoom-level').textContent = '1.00';
+      document.getElementById('x-range').textContent = '0.00 - 1.00';
+      document.getElementById('y-range').textContent = '0.00 - 1.00';
+    }
+
+    // Expose for testing
+    window.chart = document.getElementById('chart');
+    window.resetZoom = resetZoom;
+    window.Plotly = Plotly;
+  </script>
+</body>
+</html>
